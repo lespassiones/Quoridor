@@ -1,10 +1,11 @@
 "use client"
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { createClient } from "@/lib/supabase/client"
 import { Game, GameState, Profile, Position, Wall } from "@/types"
 import { useGameStore } from "@/store/game-store"
+import { applyMove, applyWall } from "@/lib/game-engine"
 import Board from "@/components/game/Board"
 import { toast } from "sonner"
 import { ArrowLeft, Swords } from "lucide-react"
@@ -26,7 +27,19 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
   const [gameState, setGameState] = useState<GameState | null>(
     initialGame.game_state?.players ? initialGame.game_state : null
   )
-  const [submitting, setSubmitting] = useState(false)
+
+  const lastStateKeyRef = useRef<string>(
+    initialGame.game_state?.players ? JSON.stringify(initialGame.game_state) : ""
+  )
+  const gameStateRef = useRef(gameState)
+  gameStateRef.current = gameState
+
+  const applyState = useCallback((next: GameState) => {
+    const key = JSON.stringify(next)
+    if (key === lastStateKeyRef.current) return
+    lastStateKeyRef.current = key
+    setGameState(next)
+  }, [])
 
   const isMyTurn = gameState?.currentTurn === myProfile.id
   const myPlayer = gameState?.players.find(p => p.id === myProfile.id)
@@ -44,41 +57,73 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
         const updated = payload.new as Game
         setGame(updated)
         if (updated.game_state?.players) {
-          setGameState(updated.game_state)
+          applyState(updated.game_state)
         }
       })
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }
-  }, [game.id, supabase])
+  }, [game.id, supabase, applyState])
 
   const handleMove = useCallback(async (position: Position) => {
-    if (!isMyTurn || submitting) return
-    setSubmitting(true)
-    const res = await fetch("/api/game/move", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gameId: game.id, type: "move", position }),
-    })
-    const data = await res.json()
-    if (!res.ok) toast.error(data.error)
-    else if (data.state) setGameState(data.state)
-    setSubmitting(false)
-  }, [game.id, isMyTurn, submitting])
+    const current = gameStateRef.current
+    if (!current || current.currentTurn !== myProfile.id) return
+
+    const previous = current
+    const previousKey = lastStateKeyRef.current
+    applyState(applyMove(current, myProfile.id, position))
+
+    try {
+      const res = await fetch("/api/game/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gameId: game.id, type: "move", position }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        lastStateKeyRef.current = previousKey
+        setGameState(previous)
+        toast.error(data.error || "Coup refusé")
+        return
+      }
+      const data = await res.json()
+      if (data.state) applyState(data.state)
+    } catch {
+      lastStateKeyRef.current = previousKey
+      setGameState(previous)
+      toast.error("Erreur réseau")
+    }
+  }, [game.id, myProfile.id, applyState])
 
   const handleWall = useCallback(async (wall: Wall) => {
-    if (!isMyTurn || submitting) return
-    setSubmitting(true)
-    const res = await fetch("/api/game/move", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gameId: game.id, type: "wall", wall }),
-    })
-    const data = await res.json()
-    if (!res.ok) toast.error(data.error)
-    else if (data.state) setGameState(data.state)
-    setSubmitting(false)
-  }, [game.id, isMyTurn, submitting])
+    const current = gameStateRef.current
+    if (!current || current.currentTurn !== myProfile.id) return
+
+    const previous = current
+    const previousKey = lastStateKeyRef.current
+    applyState(applyWall(current, myProfile.id, wall))
+
+    try {
+      const res = await fetch("/api/game/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gameId: game.id, type: "wall", wall }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        lastStateKeyRef.current = previousKey
+        setGameState(previous)
+        toast.error(data.error || "Mur refusé")
+        return
+      }
+      const data = await res.json()
+      if (data.state) applyState(data.state)
+    } catch {
+      lastStateKeyRef.current = previousKey
+      setGameState(previous)
+      toast.error("Erreur réseau")
+    }
+  }, [game.id, myProfile.id, applyState])
 
   const getProfile = (id: string) => profiles.find(p => p.id === id)
 
@@ -174,7 +219,7 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
           myPlayerId={myProfile.id}
           onMove={handleMove}
           onWall={handleWall}
-          disabled={!isMyTurn || submitting || gameState.status === "finished"}
+          disabled={!isMyTurn || gameState.status === "finished"}
         />
       </div>
 
