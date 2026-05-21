@@ -1,0 +1,299 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --neu-bg: #e8ecf1;
+  --neu-shadow-light: #ffffff;
+  --neu-shadow-dark: #c5ccd6;
+  --neu-accent: #667eea;
+  --neu-accent-2: #5a67d8;
+  --neu-player1: #667eea;
+  --neu-player2: #f56565;
+  --neu-player3: #48bb78;
+  --neu-player4: #ed8936;
+
+  --background: oklch(0.935 0.007 240);
+  --foreground: oklch(0.2 0.01 240);
+  --card: oklch(0.935 0.007 240);
+  --card-foreground: oklch(0.2 0.01 240);
+  --popover: oklch(0.935 0.007 240);
+  --popover-foreground: oklch(0.2 0.01 240);
+  --primary: oklch(0.55 0.18 264);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.88 0.01 240);
+  --secondary-foreground: oklch(0.3 0.01 240);
+  --muted: oklch(0.88 0.01 240);
+  --muted-foreground: oklch(0.5 0.01 240);
+  --accent: oklch(0.88 0.01 240);
+  --accent-foreground: oklch(0.3 0.01 240);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.85 0.01 240);
+  --input: oklch(0.85 0.01 240);
+  --ring: oklch(0.55 0.18 264);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.93 0.007 240);
+  --sidebar-foreground: oklch(0.2 0.01 240);
+  --sidebar-primary: oklch(0.55 0.18 264);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.88 0.01 240);
+  --sidebar-accent-foreground: oklch(0.3 0.01 240);
+  --sidebar-border: oklch(0.85 0.01 240);
+  --sidebar-ring: oklch(0.55 0.18 264);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    box-sizing: border-box;
+  }
+  body {
+    background-color: var(--neu-bg);
+    color: var(--foreground);
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ─── Neumorphism core ─── */
+.neu {
+  background: var(--neu-bg);
+  box-shadow: 6px 6px 14px var(--neu-shadow-dark), -6px -6px 14px var(--neu-shadow-light);
+  border-radius: 16px;
+}
+
+.neu-sm {
+  background: var(--neu-bg);
+  box-shadow: 3px 3px 8px var(--neu-shadow-dark), -3px -3px 8px var(--neu-shadow-light);
+  border-radius: 12px;
+}
+
+.neu-inset {
+  background: var(--neu-bg);
+  box-shadow: inset 4px 4px 9px var(--neu-shadow-dark), inset -4px -4px 9px var(--neu-shadow-light);
+  border-radius: 12px;
+}
+
+.neu-inset-sm {
+  background: var(--neu-bg);
+  box-shadow: inset 2px 2px 5px var(--neu-shadow-dark), inset -2px -2px 5px var(--neu-shadow-light);
+  border-radius: 8px;
+}
+
+/* ─── Neumorphism buttons ─── */
+.neu-btn {
+  background: var(--neu-bg);
+  box-shadow: 4px 4px 9px var(--neu-shadow-dark), -4px -4px 9px var(--neu-shadow-light);
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  color: var(--foreground);
+  font-weight: 500;
+}
+.neu-btn:hover {
+  box-shadow: 5px 5px 11px var(--neu-shadow-dark), -5px -5px 11px var(--neu-shadow-light);
+}
+.neu-btn:active, .neu-btn[data-active="true"] {
+  box-shadow: inset 3px 3px 6px var(--neu-shadow-dark), inset -3px -3px 6px var(--neu-shadow-light);
+}
+
+.neu-btn-primary {
+  background: linear-gradient(145deg, #7b93f5, #5567e0);
+  box-shadow: 4px 4px 9px var(--neu-shadow-dark), -2px -2px 6px var(--neu-shadow-light);
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  color: white;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+.neu-btn-primary:hover {
+  box-shadow: 5px 5px 12px var(--neu-shadow-dark), -2px -2px 5px var(--neu-shadow-light);
+  transform: translateY(-1px);
+}
+.neu-btn-primary:active {
+  transform: translateY(0);
+  box-shadow: inset 2px 2px 5px rgba(0,0,0,0.25);
+}
+
+.neu-btn-danger {
+  background: linear-gradient(145deg, #fc9090, #e85353);
+  box-shadow: 4px 4px 9px var(--neu-shadow-dark), -2px -2px 6px var(--neu-shadow-light);
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  color: white;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+.neu-btn-danger:hover {
+  transform: translateY(-1px);
+}
+
+/* ─── Input ─── */
+.neu-input {
+  background: var(--neu-bg);
+  box-shadow: inset 3px 3px 7px var(--neu-shadow-dark), inset -3px -3px 7px var(--neu-shadow-light);
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  color: var(--foreground);
+  padding: 12px 16px;
+  font-size: 0.95rem;
+  width: 100%;
+  transition: box-shadow 0.2s;
+}
+.neu-input:focus {
+  box-shadow: inset 3px 3px 7px var(--neu-shadow-dark), inset -3px -3px 7px var(--neu-shadow-light), 0 0 0 2px rgba(102, 126, 234, 0.35);
+}
+.neu-input::placeholder {
+  color: #8a95a3;
+}
+
+/* ─── Animations ─── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes popIn {
+  0% { transform: scale(0.7); opacity: 0; }
+  80% { transform: scale(1.08); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.anim-fade-in  { animation: fadeIn  0.3s ease forwards; }
+.anim-slide-up { animation: slideUp 0.4s ease forwards; }
+.anim-pulse    { animation: pulseSoft 2s infinite; }
+.anim-pop      { animation: popIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+
+/* ─── Board ─── */
+.board-wrap {
+  position: relative;
+}
+.board-svg {
+  display: block;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.board-svg-default  { cursor: default; }
+.board-svg-crosshair { cursor: crosshair; }
+.board-cell-svg     { pointer-events: none; }
+.board-wall-placed  { pointer-events: none; }
+.board-hover-rect   { pointer-events: none; transition: x 0.06s, y 0.06s; }
+.board-pawn-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 10;
+  will-change: transform;
+}
+.board-pawn {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  width: 34px;
+  height: 34px;
+}
+
+/* Per-player wall shadows */
+.wall-p1 { filter: drop-shadow(0 2px 6px #667eea55); }
+.wall-p2 { filter: drop-shadow(0 2px 6px #f5656555); }
+.wall-p3 { filter: drop-shadow(0 2px 6px #48bb7855); }
+.wall-p4 { filter: drop-shadow(0 2px 6px #ed893655); }
+
+/* Per-player pawn shadows */
+.pawn-me-1  { box-shadow: 0 0 0 2.5px #e8ecf1, 0 0 0 4.5px #667eea, 0 4px 14px #667eea66; }
+.pawn-me-2  { box-shadow: 0 0 0 2.5px #e8ecf1, 0 0 0 4.5px #f56565, 0 4px 14px #f5656566; }
+.pawn-me-3  { box-shadow: 0 0 0 2.5px #e8ecf1, 0 0 0 4.5px #48bb78, 0 4px 14px #48bb7866; }
+.pawn-me-4  { box-shadow: 0 0 0 2.5px #e8ecf1, 0 0 0 4.5px #ed8936, 0 4px 14px #ed893666; }
+.pawn-other-1 { box-shadow: 0 3px 10px #667eea99; }
+.pawn-other-2 { box-shadow: 0 3px 10px #f5656599; }
+.pawn-other-3 { box-shadow: 0 3px 10px #48bb7899; }
+.pawn-other-4 { box-shadow: 0 3px 10px #ed893699; }
+
+.diff-badge-easy   { background: #48bb78; }
+.diff-badge-medium { background: #667eea; }
+.diff-badge-hard   { background: #ed8936; }
+.diff-badge-god    { background: #e53e3e; }
+
+.text-accent-title {
+  color: var(--neu-accent);
+}
+
+.app-body {
+  background-color: var(--neu-bg);
+  min-height: 100vh;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--neu-bg); }
+::-webkit-scrollbar-thumb { background: var(--neu-shadow-dark); border-radius: 3px; }
