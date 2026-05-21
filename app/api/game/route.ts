@@ -11,21 +11,22 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 })
 
-  const { mode, playerCount } = await req.json()
+  const { mode, playerCount, wallCount } = await req.json()
 
   if (mode === "private") {
     const inviteCode = generateCode()
-    const gameState = {} // filled when game starts
+    const walls = typeof wallCount === "number" ? Math.max(0, Math.min(20, wallCount)) : 10
 
     const { data: game, error } = await supabase
       .from("games")
       .insert({
         mode: "private",
         player_count: playerCount ?? 2,
+        wall_count: walls,
         invite_code: inviteCode,
         player1_id: user.id,
         status: "waiting",
-        game_state: gameState,
+        game_state: {},
       })
       .select()
       .single()

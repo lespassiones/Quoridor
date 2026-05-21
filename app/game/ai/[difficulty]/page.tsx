@@ -3,12 +3,16 @@ import { redirect } from "next/navigation"
 import { AIDifficulty } from "@/lib/ai-engine"
 import AIGameClient from "./ai-game-client"
 
-interface Props { params: Promise<{ difficulty: string }> }
+interface Props {
+  params: Promise<{ difficulty: string }>
+  searchParams: Promise<{ walls?: string }>
+}
 
 const VALID: AIDifficulty[] = ["easy", "medium", "hard", "god"]
 
-export default async function AIGamePage({ params }: Props) {
+export default async function AIGamePage({ params, searchParams }: Props) {
   const { difficulty } = await params
+  const { walls } = await searchParams
   if (!VALID.includes(difficulty as AIDifficulty)) redirect("/lobby")
 
   const supabase = await createClient()
@@ -21,5 +25,7 @@ export default async function AIGamePage({ params }: Props) {
     .eq("id", user.id)
     .single()
 
-  return <AIGameClient profile={profile} difficulty={difficulty as AIDifficulty} />
+  const wallCount = walls !== undefined ? Math.max(0, Math.min(20, parseInt(walls, 10) || 10)) : 10
+
+  return <AIGameClient profile={profile} difficulty={difficulty as AIDifficulty} wallCount={wallCount} />
 }

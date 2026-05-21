@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (game.player1_id === user.id) return NextResponse.json({ error: "Vous êtes déjà dans cette partie" }, { status: 400 })
 
   const playerIds = [game.player1_id, user.id]
-  const gameState = createInitialGameState(playerIds, 2)
+  const gameState = createInitialGameState(playerIds, 2, game.wall_count ?? 10)
 
   const { error: updateError } = await supabase
     .from("games")

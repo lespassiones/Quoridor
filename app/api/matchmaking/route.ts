@@ -7,8 +7,9 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 })
 
-  const { playerCount } = await req.json()
+  const { playerCount, wallCount } = await req.json()
   const count: 2 | 4 = playerCount === 4 ? 4 : 2
+  const walls: number = typeof wallCount === "number" ? Math.max(0, Math.min(20, wallCount)) : 10
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -36,11 +37,12 @@ export async function POST(req: Request) {
     }
     const validIds = allPlayerIds.filter(Boolean)
 
-    const gameState = createInitialGameState(validIds, count)
+    const gameState = createInitialGameState(validIds, count, walls)
 
     const insertData: Record<string, unknown> = {
       mode: "matchmaking",
       player_count: count,
+      wall_count: walls,
       player1_id: validIds[0],
       player2_id: validIds[1],
       current_turn: validIds[0],
@@ -74,6 +76,7 @@ export async function POST(req: Request) {
     player_id: user.id,
     elo: profile?.elo ?? 1000,
     player_count: count,
+    wall_count: walls,
   })
 
   return NextResponse.json({ queued: true })

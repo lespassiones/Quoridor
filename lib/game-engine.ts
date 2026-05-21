@@ -26,13 +26,15 @@ export const PLAYER_GOAL_COL: Record<PlayerNumber, number> = {
   4: 0,
 }
 
-export function createInitialGameState(playerIds: string[], playerCount: 2 | 4): GameState {
+export function createInitialGameState(playerIds: string[], playerCount: 2 | 4, wallsPerPlayer?: number): GameState {
+  const defaultWalls = playerCount === 2 ? WALLS_PER_PLAYER_2 : WALLS_PER_PLAYER_4
+  const walls = wallsPerPlayer !== undefined ? Math.max(0, Math.min(20, wallsPerPlayer)) : defaultWalls
   const players: PlayerState[] = playerIds.map((id, idx) => {
     const playerNumber = (idx + 1) as PlayerNumber
     return {
       id,
       position: { ...PLAYER_START[playerNumber] },
-      wallsLeft: playerCount === 2 ? WALLS_PER_PLAYER_2 : WALLS_PER_PLAYER_4,
+      wallsLeft: walls,
       playerNumber,
     }
   })

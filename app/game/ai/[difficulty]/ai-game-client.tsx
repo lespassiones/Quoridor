@@ -28,14 +28,15 @@ const DIFFICULTY_COLORS: Record<AIDifficulty, string> = {
 interface Props {
   profile: Profile
   difficulty: AIDifficulty
+  wallCount: number
 }
 
-export default function AIGameClient({ profile, difficulty }: Props) {
+export default function AIGameClient({ profile, difficulty, wallCount }: Props) {
   const router = useRouter()
   const { selectedAction, wallOrientation, setSelectedAction, toggleWallOrientation, reset } = useGameStore()
 
   const [gameState, setGameState] = useState<GameState>(() =>
-    createInitialGameState([profile.id, AI_ID], 2)
+    createInitialGameState([profile.id, AI_ID], 2, wallCount)
   )
   const [aiThinking, setAiThinking] = useState(false)
   const [moveCount, setMoveCount] = useState(0)
@@ -100,11 +101,11 @@ export default function AIGameClient({ profile, difficulty }: Props) {
 
   const restart = useCallback(() => {
     if (aiTimerRef.current) clearTimeout(aiTimerRef.current)
-    setGameState(createInitialGameState([profile.id, AI_ID], 2))
+    setGameState(createInitialGameState([profile.id, AI_ID], 2, wallCount))
     setMoveCount(0)
     setAiThinking(false)
     setSelectedAction("move")
-  }, [profile.id, setSelectedAction])
+  }, [profile.id, wallCount, setSelectedAction])
 
   const winner = gameState.winner
   const iWon = winner === profile.id

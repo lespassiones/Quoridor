@@ -36,6 +36,7 @@ export default function LobbyClient({ profile }: Props) {
   const [joinCode, setJoinCode] = useState("")
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [wallCount, setWallCount] = useState(10)
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -48,14 +49,14 @@ export default function LobbyClient({ profile }: Props) {
     const res = await fetch("/api/matchmaking", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playerCount }),
+      body: JSON.stringify({ playerCount, wallCount }),
     })
     const data = await res.json()
     if (data.gameId) { router.push(`/game/${data.gameId}`); return }
     if (data.queued) setMode("matchmaking")
     else toast.error(data.error || "Erreur matchmaking")
     setLoading(false)
-  }, [playerCount, router])
+  }, [playerCount, wallCount, router])
 
   const cancelMatchmaking = useCallback(async () => {
     await fetch("/api/matchmaking", { method: "DELETE" })
@@ -67,13 +68,13 @@ export default function LobbyClient({ profile }: Props) {
     const res = await fetch("/api/game", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "private", playerCount }),
+      body: JSON.stringify({ mode: "private", playerCount, wallCount }),
     })
     const data = await res.json()
     if (data.inviteCode) { setInviteCode(data.inviteCode); setMode("private-host") }
     else toast.error(data.error || "Erreur création partie")
     setLoading(false)
-  }, [playerCount])
+  }, [playerCount, wallCount])
 
   const joinPrivateGame = useCallback(async () => {
     if (!joinCode.trim()) return
@@ -89,8 +90,8 @@ export default function LobbyClient({ profile }: Props) {
   }, [joinCode, router])
 
   const startAiGame = useCallback((difficulty: AIDifficulty) => {
-    router.push(`/game/ai/${difficulty}`)
-  }, [router])
+    router.push(`/game/ai/${difficulty}?walls=${wallCount}`)
+  }, [router, wallCount])
 
   const copyCode = () => {
     navigator.clipboard.writeText(inviteCode)
@@ -161,6 +162,24 @@ export default function LobbyClient({ profile }: Props) {
                 </div>
 
                 <div className="neu p-5 flex flex-col gap-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Murs par joueur</p>
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => setWallCount(w => Math.max(0, w - 1))}
+                      className="neu-btn w-9 h-9 flex items-center justify-center text-lg font-bold shrink-0">−</button>
+                    <div className="neu-inset flex-1 py-2 text-center font-bold text-lg">{wallCount}</div>
+                    <button type="button" onClick={() => setWallCount(w => Math.min(20, w + 1))}
+                      className="neu-btn w-9 h-9 flex items-center justify-center text-lg font-bold shrink-0">+</button>
+                  </div>
+                  <div className="flex gap-2 justify-center">
+                    {[0, 5, 7, 10, 15, 20].map(n => (
+                      <button key={n} type="button" onClick={() => setWallCount(n)}
+                        data-active={wallCount === n}
+                        className="neu-btn px-2.5 py-1 text-xs font-semibold">{n}</button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="neu p-5 flex flex-col gap-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Mode multijoueur</p>
                   <button type="button" onClick={startMatchmaking} disabled={loading}
                     className="neu-btn-primary w-full py-3.5 flex items-center justify-center gap-2 text-sm font-semibold disabled:opacity-60">
@@ -180,7 +199,7 @@ export default function LobbyClient({ profile }: Props) {
                 {/* VS AI button */}
                 <button type="button" onClick={() => setMode("vs-ai")}
                   className="neu p-5 flex items-center gap-4 w-full text-left hover:scale-[1.01] transition-transform">
-                  <div className="w-10 h-10 neu-sm flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 neu-sm flex items-center justify-center shrink-0">
                     <Bot size={20} className="text-accent-title" />
                   </div>
                   <div className="flex-1">
@@ -219,7 +238,7 @@ export default function LobbyClient({ profile }: Props) {
                       <p className="font-semibold text-sm">{AI_LABELS[diff]}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{DIFFICULTY_DESC[diff]}</p>
                     </div>
-                    <ChevronRight size={16} className="text-muted-foreground flex-shrink-0" />
+                    <ChevronRight size={16} className="text-muted-foreground shrink-0" />
                   </button>
                 ))}
 
