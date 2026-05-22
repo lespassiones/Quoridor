@@ -27,6 +27,7 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
   const [gameState, setGameState] = useState<GameState | null>(
     initialGame.game_state?.players ? initialGame.game_state : null
   )
+  const [profileList, setProfileList] = useState(profiles)
 
   const lastStateKeyRef = useRef<string>(
     initialGame.game_state?.players ? JSON.stringify(initialGame.game_state) : ""
@@ -64,6 +65,28 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
 
     return () => { supabase.removeChannel(channel) }
   }, [game.id, supabase, applyState])
+
+  // Backfill any missing player profile (e.g. the opponent who joined after
+  // this page was loaded) so every name always resolves.
+  useEffect(() => {
+    if (!gameState) return
+    const have = new Set(profileList.map(p => p.id))
+    const missing = gameState.players.map(p => p.id).filter(id => !have.has(id))
+    if (missing.length === 0) return
+    let cancelled = false
+    supabase
+      .from("profiles")
+      .select("id, username, elo, avatar_url")
+      .in("id", missing)
+      .then(({ data }) => {
+        if (cancelled || !data || data.length === 0) return
+        setProfileList(prev => {
+          const seen = new Set(prev.map(p => p.id))
+          return [...prev, ...data.filter(d => !seen.has(d.id))]
+        })
+      })
+    return () => { cancelled = true }
+  }, [gameState, profileList, supabase])
 
   const handleMove = useCallback(async (position: Position) => {
     const current = gameStateRef.current
@@ -125,7 +148,7 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
     }
   }, [game.id, myProfile.id, applyState])
 
-  const getProfile = (id: string) => profiles.find(p => p.id === id)
+  const getProfile = (id: string) => profileList.find(p => p.id === id)
 
   // Waiting for opponent in private game
   if (game.status === "waiting") {
@@ -161,6 +184,11 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
 
   const winner = gameState.winner ? getProfile(gameState.winner) : null
 
+  // In a 2-player game, player 2 sees the board rotated 180° so their own
+  // pawn is always at the bottom.
+  const myIndex = gameState.players.findIndex(p => p.id === myProfile.id)
+  const flip = gameState.players.length === 2 && myIndex === 1
+
   return (
     <main className="min-h-screen flex flex-col items-center py-4 px-2 gap-4">
       {/* Header */}
@@ -180,7 +208,10 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
           const prof = getProfile(player.id)
           const isMe = player.id === myProfile.id
           const isTurn = gameState.currentTurn === player.id
-          const color = PLAYER_COLORS[idx % PLAYER_COLORS.length]
+          // 2-player: you are always blue, the opponent red (matches the board).
+          const color = gameState.players.length === 2
+            ? PLAYER_COLORS[isMe ? 0 : 1]
+            : PLAYER_COLORS[idx % PLAYER_COLORS.length]
 
           return (
             <div
@@ -220,6 +251,7 @@ export default function GameClient({ initialGame, myProfile, profiles }: Props) 
           onMove={handleMove}
           onWall={handleWall}
           disabled={!isMyTurn || gameState.status === "finished"}
+          flip={flip}
         />
       </div>
 

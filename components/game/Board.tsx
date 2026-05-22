@@ -32,12 +32,8 @@ const wallW = (w: Wall) => w.orientation === "horizontal" ? CELL * 2 + GAP : WT
 const wallH = (w: Wall) => w.orientation === "horizontal" ? WT : CELL * 2 + GAP
 
 // ─── Player colors ───────────────────────────────────────────────────────────
+// Index 1 = blue (the viewer), index 2 = red (the opponent), 3/4 for 4-player.
 const PLAYER_COLORS = ["#667eea", "#f56565", "#48bb78", "#ed8936"]
-
-function playerColor(state: GameState, pid: string) {
-  const idx = state.players.findIndex(p => p.id === pid)
-  return PLAYER_COLORS[idx >= 0 ? idx % PLAYER_COLORS.length : 0]
-}
 
 // ─── Component ───────────────────────────────────────────────────────────────
 interface Props {
@@ -46,9 +42,11 @@ interface Props {
   onMove: (pos: Position) => void
   onWall: (wall: Wall) => void
   disabled?: boolean
+  /** Rotate the board 180° so this viewer sees their own pawn at the bottom. */
+  flip?: boolean
 }
 
-function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
+function Board({ gameState, myPlayerId, onMove, onWall, disabled, flip = false }: Props) {
   const { selectedAction, wallOrientation } = useGameStore()
 
   const svgRef   = useRef<SVGSVGElement>(null)
@@ -59,6 +57,24 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
   const myPlayer  = gameState.players.find(p => p.id === myPlayerId)
   const isWallMode = isMyTurn && selectedAction === "wall" && (myPlayer?.wallsLeft ?? 0) > 0
   const isMoveMode = isMyTurn && selectedAction === "move"
+
+  // ── Orientation transform ─────────────────────────────────────────────────
+  // `flip` rotates the board 180°. Each helper is its own inverse, so the same
+  // function converts logical→display and display→logical.
+  const tRow = useCallback((r: number) => (flip ? BS - 1 - r : r), [flip])
+  const tCol = useCallback((c: number) => (flip ? BS - 1 - c : c), [flip])
+  const tWall = useCallback(
+    (w: Wall): Wall => (flip ? { ...w, row: BS - 2 - w.row, col: BS - 2 - w.col } : w),
+    [flip]
+  )
+
+  // ── Viewer-relative colors (2-player: you = blue, opponent = red) ──────────
+  const colorIndex = (pid?: string): number => {
+    if (gameState.players.length === 2) return pid === myPlayerId ? 1 : 2
+    const idx = gameState.players.findIndex(p => p.id === pid)
+    return (idx >= 0 ? idx : 0) + 1
+  }
+  const colorOf = (pid?: string) => PLAYER_COLORS[(colorIndex(pid) - 1) % 4]
 
   const validMoves = useMemo(
     () => (isMoveMode ? getValidMoves(gameState, myPlayerId) : []),
@@ -71,7 +87,7 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
     [validMoves]
   )
 
-  // ── Direct-DOM hover (zero React re-renders) ──────────────────────────────
+  // ── Direct-DOM hover (zero React re-renders), in display coords ────────────
   const showHover = useCallback((wall: Wall | null) => {
     const rect = hoverRef.current
     if (!rect) return
@@ -90,7 +106,7 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
     rect.setAttribute("height", String(wallH(wall)))
   }, [])
 
-  // ── Mouse-move: one handler for whole SVG, derive wall from coords ────────
+  // ── Mouse-move: derive the hovered wall from coords (display space) ────────
   const handleMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
     if (!isWallMode) return
     const { left, top } = e.currentTarget.getBoundingClientRect()
@@ -130,33 +146,33 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
     const localY = my - row * UNIT
 
     if (isMoveMode) {
-      // Click inside cell area
+      // Click inside cell area — convert the display cell back to logical.
       if (localX < CELL && localY < CELL && row < BS && col < BS) {
-        if (validMovesSet.has(`${row},${col}`)) onMove({ row, col })
+        const pos = { row: tRow(row), col: tCol(col) }
+        if (validMovesSet.has(`${pos.row},${pos.col}`)) onMove(pos)
       }
       return
     }
 
     if (isWallMode) {
-      let wall: Wall | null = null
+      let displayWall: Wall | null = null
       if (wallOrientation === "horizontal" && localY > CELL && row < BS - 1) {
         const wc = Math.max(0, Math.min(BS - 2, localX < UNIT / 2 ? col - 1 : col))
-        wall = { row, col: wc, orientation: "horizontal" }
+        displayWall = { row, col: wc, orientation: "horizontal" }
       } else if (wallOrientation === "vertical" && localX > CELL && col < BS - 1) {
         const wr = Math.max(0, Math.min(BS - 2, localY < UNIT / 2 ? row - 1 : row))
-        wall = { row: wr, col, orientation: "vertical" }
+        displayWall = { row: wr, col, orientation: "vertical" }
       }
-      if (wall && isValidWall(gameState, wall)) {
-        showHover(null)
-        lastHoverKey.current = null
-        onWall(wall)
+      if (displayWall) {
+        const wall = tWall(displayWall) // back to logical coords
+        if (isValidWall(gameState, wall)) {
+          showHover(null)
+          lastHoverKey.current = null
+          onWall(wall)
+        }
       }
     }
-  }, [isMyTurn, isMoveMode, isWallMode, wallOrientation, validMovesSet, gameState, onMove, onWall, showHover])
-
-  const myColor = playerColor(gameState, myPlayerId)
-
-  const playerIndexOf = (pid: string) => gameState.players.findIndex(p => p.id === pid)
+  }, [isMyTurn, isMoveMode, isWallMode, wallOrientation, validMovesSet, gameState, onMove, onWall, showHover, tRow, tCol, tWall])
 
   return (
     <div className="board-wrap" style={{ width: BOARD_PX, height: BOARD_PX }}>
@@ -179,13 +195,15 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
           </filter>
         </defs>
 
-        {Array.from({ length: BS }, (_, row) =>
-          Array.from({ length: BS }, (_, col) => {
-            const valid = validMovesSet.has(`${row},${col}`)
+        {/* Cells — the SVG grid is in display space; each cell maps back to a
+            logical cell to decide whether it is a valid destination. */}
+        {Array.from({ length: BS }, (_, dr) =>
+          Array.from({ length: BS }, (_, dc) => {
+            const valid = validMovesSet.has(`${tRow(dr)},${tCol(dc)}`)
             return (
               <rect
-                key={`c${row},${col}`}
-                x={cx(col)} y={cy(row)}
+                key={`c${dr},${dc}`}
+                x={cx(dc)} y={cy(dr)}
                 width={CELL} height={CELL}
                 rx={R} ry={R}
                 fill={valid ? "rgba(102,126,234,0.08)" : "#e8ecf1"}
@@ -199,8 +217,8 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
         {validMoves.map(m => (
           <circle
             key={`vm${m.row},${m.col}`}
-            cx={cx(m.col) + CELL / 2}
-            cy={cy(m.row) + CELL / 2}
+            cx={cx(tCol(m.col)) + CELL / 2}
+            cy={cy(tRow(m.row)) + CELL / 2}
             r={5}
             fill="rgba(102,126,234,0.5)"
             className="board-cell-svg"
@@ -208,17 +226,17 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
         ))}
 
         {gameState.walls.map((w, i) => {
-          const pidx  = w.playerId ? playerIndexOf(w.playerId) + 1 : 1
-          const color = PLAYER_COLORS[(pidx - 1) % PLAYER_COLORS.length]
+          const dw = tWall(w)
+          const ci = colorIndex(w.playerId)
           return (
             <rect
               key={`w${i}`}
-              x={wallX(w)} y={wallY(w)}
-              width={wallW(w)} height={wallH(w)}
+              x={wallX(dw)} y={wallY(dw)}
+              width={wallW(dw)} height={wallH(dw)}
               rx={4} ry={4}
-              fill={color}
+              fill={PLAYER_COLORS[(ci - 1) % 4]}
               opacity={0.9}
-              className={`board-wall-placed wall-p${Math.min(pidx, 4)}`}
+              className={`board-wall-placed wall-p${ci}`}
             />
           )
         })}
@@ -227,19 +245,19 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
           ref={hoverRef}
           display="none"
           rx={4} ry={4}
-          fill={myColor}
+          fill={colorOf(myPlayerId)}
           opacity={0.35}
           className="board-hover-rect"
         />
       </svg>
 
       {gameState.players.map((player, idx) => {
-        const pidx  = idx + 1
-        const color = PLAYER_COLORS[idx % PLAYER_COLORS.length]
+        const ci    = colorIndex(player.id)
+        const color = PLAYER_COLORS[(ci - 1) % 4]
         const isMe  = player.id === myPlayerId
-        const tx    = cx(player.position.col) + CELL / 2
-        const ty    = cy(player.position.row) + CELL / 2
-        const shadowClass = isMe ? `pawn-me-${Math.min(pidx, 4)}` : `pawn-other-${Math.min(pidx, 4)}`
+        const tx    = cx(tCol(player.position.col)) + CELL / 2
+        const ty    = cy(tRow(player.position.row)) + CELL / 2
+        const shadowClass = isMe ? `pawn-me-${ci}` : `pawn-other-${ci}`
 
         return (
           <motion.div
@@ -253,7 +271,7 @@ function Board({ gameState, myPlayerId, onMove, onWall, disabled }: Props) {
               className={`board-pawn ${shadowClass}`}
               style={{ background: color }}
             >
-              {pidx}
+              {idx + 1}
             </div>
           </motion.div>
         )
